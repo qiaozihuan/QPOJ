@@ -1,0 +1,1545 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QPOJ 运营者 · OJ 生存模拟</title>
+<meta name="description" content="你是一名 OJ 运营者：在有限的资金与信誉里，让 QPOJ 运转得尽量久一点。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1730'/%3E%3Ctext x='32' y='46' font-size='40' font-family='monospace' font-weight='bold' text-anchor='middle' fill='%2356d6ff'%3EQ%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
+<style>
+/* ============================================================
+   QPOJ 运营者 · 样式
+   ============================================================ */
+:root{
+  --bg:#050a15;
+  --ink:#e9f1ff;
+  --muted:#93a6c9;
+  --dim:#64769c;
+  --line:rgba(148,178,255,.14);
+  --line-soft:rgba(148,178,255,.08);
+  --card:rgba(13,22,43,.74);
+  --cyan:#56d6ff;
+  --violet:#a98bff;
+  --green:#46e0a2;
+  --amber:#ffc65c;
+  --rose:#ff7d93;
+  --red:#ff5b6e;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:"Noto Sans SC",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;min-height:100vh;background:var(--bg);color:var(--ink);
+  font-family:var(--sans);font-size:14px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(900px 620px at 12% -8%, rgba(48,150,255,.20), transparent 62%),
+    radial-gradient(820px 580px at 92% -4%, rgba(150,110,255,.18), transparent 62%),
+    radial-gradient(900px 520px at 50% 112%, rgba(50,220,170,.09), transparent 60%);
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(140,170,255,.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(140,170,255,.05) 1px, transparent 1px);
+  background-size:48px 48px;
+  -webkit-mask-image:radial-gradient(ellipse 90% 70% at 50% 15%, #000 20%, transparent 78%);
+  mask-image:radial-gradient(ellipse 90% 70% at 50% 15%, #000 20%, transparent 78%);
+}
+button{font-family:inherit}
+::selection{background:rgba(86,214,255,.3)}
+
+/* ---------- 通用控件 ---------- */
+.btn{
+  appearance:none;border:0;cursor:pointer;font-weight:700;font-size:15px;border-radius:12px;
+  padding:13px 22px;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  transition:transform .15s,box-shadow .15s,filter .15s,background .15s;white-space:nowrap;
+}
+.btn:active{transform:translateY(1px) scale(.99)}
+.btn-primary{
+  color:#04121f;background:linear-gradient(135deg,#6fe3ff,#7f9dff 60%,#a98bff);
+  box-shadow:0 12px 30px rgba(70,160,255,.35),inset 0 1px 0 rgba(255,255,255,.5);
+}
+.btn-primary:hover{filter:brightness(1.08);box-shadow:0 16px 38px rgba(70,160,255,.5)}
+.btn-ghost{background:rgba(255,255,255,.05);color:var(--ink);border:1px solid var(--line)}
+.btn-ghost:hover{background:rgba(255,255,255,.09)}
+.btn-danger{background:linear-gradient(135deg,#ff7d93,#ff5b6e);color:#2a0509}
+.btn-arrow{font-family:var(--mono);font-weight:800}
+
+/* ============================================================
+   开始界面
+   ============================================================ */
+.screen{position:relative;z-index:1}
+.screen-start{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:44px 24px 56px}
+.start-inner{width:min(1080px,100%)}
+.hero{display:grid;grid-template-columns:1.12fr .88fr;gap:40px;align-items:center;margin-bottom:40px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.2em;color:var(--cyan);font-family:var(--mono)}
+.eyebrow-dot{width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan);animation:blink 2.2s infinite}
+.title{margin:14px 0 14px;font-size:clamp(40px,5.6vw,68px);line-height:1.06;font-weight:900;letter-spacing:.01em;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}
+.title-logo{
+  font-family:var(--mono);letter-spacing:.02em;
+  background:linear-gradient(100deg,#7fe4ff,#8c9dff 55%,#c0a4ff);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.title-caret{display:inline-block;width:.42em;height:.92em;background:var(--cyan);align-self:center;border-radius:2px;animation:blink 1.15s steps(1) infinite;box-shadow:0 0 18px rgba(86,214,255,.6)}
+.title-cn{font-weight:900;color:var(--ink)}
+.lead{margin:0 0 18px;color:var(--muted);font-size:15.5px;line-height:1.95}
+.lead b{color:var(--ink);font-family:var(--mono);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-size:12px;color:var(--muted);border:1px solid var(--line);background:rgba(255,255,255,.035);padding:5px 12px;border-radius:999px}
+
+/* 终端卡片 */
+.term{
+  background:linear-gradient(180deg,rgba(14,23,46,.92),rgba(8,15,32,.92));
+  border:1px solid var(--line);border-radius:16px;overflow:hidden;
+  box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.05);
+}
+.term-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line-soft);background:rgba(255,255,255,.025)}
+.term-dots{display:inline-flex;gap:6px}
+.term-dots i{width:9px;height:9px;border-radius:50%;background:#ff5f57}
+.term-dots i:nth-child(2){background:#febc2e}
+.term-dots i:nth-child(3){background:#28c840}
+.term-name{font-family:var(--mono);font-size:11.5px;color:var(--dim);margin-left:4px}
+.term-body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;font-family:var(--mono);font-size:12.5px}
+.t-row{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.t-prompt{color:var(--green);font-weight:700}
+.t-cmd{color:#b9c9ea}
+.t-k{color:#7f92bb}
+.t-lead{flex:1;min-width:12px;border-bottom:1px dotted rgba(130,160,220,.3);transform:translateY(-3px)}
+.t-v{font-weight:700}
+.t-ok{color:var(--green)}
+.t-amber{color:var(--amber)}
+.t-violet{color:var(--violet)}
+.t-cyan{color:var(--cyan)}
+.t-caret{display:inline-block;width:8px;height:14px;background:var(--cyan);animation:blink 1.1s steps(1) infinite}
+
+/* 难度选择 */
+.block-head{display:flex;align-items:baseline;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.block-head h2{margin:0;font-size:17px;font-weight:800;letter-spacing:.04em}
+.block-head p{margin:0;font-size:12.5px;color:var(--dim)}
+.diff-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.diff-card{
+  --tone:var(--cyan);
+  position:relative;text-align:left;cursor:pointer;color:inherit;
+  background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;
+  display:flex;flex-direction:column;gap:9px;
+  transition:transform .18s,border-color .18s,background .18s,box-shadow .18s;
+}
+.diff-card[data-diff="easy"]{--tone:#46e0a2}
+.diff-card[data-diff="normal"]{--tone:#56d6ff}
+.diff-card[data-diff="hard"]{--tone:#ffc65c}
+.diff-card[data-diff="hell"]{--tone:#ff7d93}
+.diff-card:hover{transform:translateY(-3px);border-color:var(--tone)}
+.diff-card.selected{
+  border-color:var(--tone);
+  background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(13,22,43,.7));
+  box-shadow:0 0 0 1px var(--tone),0 18px 40px rgba(0,0,0,.35),0 0 34px -10px var(--tone);
+}
+.diff-top{display:flex;align-items:center;justify-content:space-between}
+.diff-name{font-size:21px;font-weight:900;color:var(--tone);letter-spacing:.06em}
+.diff-pips{display:inline-flex;gap:4px}
+.diff-pips i{width:13px;height:4px;border-radius:2px;background:rgba(255,255,255,.13)}
+.diff-pips i.on{background:var(--tone)}
+.diff-tag{font-size:12px;color:var(--muted);min-height:34px;line-height:1.45}
+.diff-stats{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--dim);border-top:1px dashed var(--line-soft);padding-top:9px}
+.diff-stats b{color:var(--ink);font-family:var(--mono);font-weight:700;margin-left:2px}
+.diff-best{font-size:10.5px;color:var(--dim);font-family:var(--mono)}
+.diff-best b{color:var(--muted)}
+.start-foot{display:flex;align-items:center;gap:12px;margin-top:22px;flex-wrap:wrap}
+.best-line{margin-top:14px;font-size:11.5px;color:var(--dim);font-family:var(--mono)}
+.best-line b{color:var(--muted)}
+
+/* ============================================================
+   游戏界面
+   ============================================================ */
+.screen-game{display:block}
+.game-inner{width:min(1180px,100%);margin:0 auto;padding:18px 22px 48px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-family:var(--mono);font-weight:800;font-size:18px;color:#03121f;background:linear-gradient(135deg,#6fe3ff,#8f9dff);box-shadow:0 6px 18px rgba(80,170,255,.4);flex:none}
+.brand-text{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.brand-text b{font-family:var(--mono);font-size:17px;letter-spacing:.05em}
+.brand-text i{font-style:normal;font-size:12px;color:var(--dim)}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);font-family:var(--mono);white-space:nowrap}
+.day-pill b{color:var(--ink);font-size:14px;margin:0 2px}
+.diff-pill i{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.diff-pill[data-diff="easy"]{color:var(--green);border-color:rgba(70,224,162,.4)}
+.diff-pill[data-diff="normal"]{color:var(--cyan);border-color:rgba(86,214,255,.4)}
+.diff-pill[data-diff="hard"]{color:var(--amber);border-color:rgba(255,198,92,.4)}
+.diff-pill[data-diff="hell"]{color:var(--rose);border-color:rgba(255,125,147,.45)}
+.icon-btn{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);cursor:pointer;font-size:14px;font-family:var(--mono);display:grid;place-items:center;transition:color .15s,border-color .15s}
+.icon-btn:hover{color:#fff;border-color:rgba(120,200,255,.45)}
+
+/* HUD */
+.hud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.hud-card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 16px 12px;overflow:hidden;min-width:0}
+.hud-card::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--tone,#56d6ff),transparent 72%);opacity:.9}
+.hud-card.money{--tone:#56d6ff}
+.hud-card.rep{--tone:#a98bff}
+.hud-card.net{--tone:#46e0a2}
+.hud-card.stu{--tone:#ffc65c}
+.hud-card.danger{border-color:rgba(255,91,110,.55);box-shadow:0 0 0 1px rgba(255,91,110,.22),0 10px 30px rgba(255,60,90,.14)}
+.hud-card.danger::before{background:linear-gradient(90deg,#ff5b6e,transparent 72%)}
+.hud-top{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.hud-label{font-size:12.5px;color:var(--muted);letter-spacing:.04em}
+.hud-en{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--dim);opacity:.85}
+.hud-value{font-family:var(--mono);font-size:26px;font-weight:700;letter-spacing:-.01em;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hud-value.pos{color:var(--green)}
+.hud-value.neg{color:var(--rose)}
+.hud-unit{font-size:12px;color:var(--dim);font-weight:500;margin-left:2px}
+.hud-sub{font-size:11.5px;color:var(--dim);margin-top:4px;min-height:17px;line-height:1.45}
+.warn-text{color:var(--rose);font-weight:700}
+.rep-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.08);margin-top:7px;overflow:hidden}
+.rep-bar i{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#7b6bff,#c39bff);transition:width .35s ease}
+
+/* 布局 */
+.layout{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:14px;align-items:start}
+.col-main,.col-side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:17px 18px 16px;box-shadow:0 20px 50px rgba(2,8,20,.35)}
+.panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
+.panel-head h2{margin:0;font-size:14.5px;font-weight:800;letter-spacing:.05em;white-space:nowrap}
+.hint{margin:0;font-size:11.5px;color:var(--dim);text-align:right;line-height:1.5}
+.hint.warn{color:var(--rose)}
+.legend{margin:0;font-size:10.5px;color:var(--dim);display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);white-space:nowrap}
+.legend i{width:8px;height:8px;border-radius:50%;display:inline-block;margin-left:6px}
+.legend i:first-child{margin-left:0}
+.lg-money{background:var(--cyan)}
+.lg-rep{background:var(--violet)}
+
+/* 操作卡片 */
+.action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.ac{
+  display:flex;gap:11px;align-items:flex-start;text-align:left;padding:13px 13px 12px;
+  border-radius:14px;border:1px solid var(--line);color:inherit;cursor:pointer;
+  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012));
+  transition:border-color .15s,transform .15s,background .15s,opacity .15s;
+}
+.ac:hover:not(.locked){border-color:rgba(120,200,255,.5);background:linear-gradient(180deg,rgba(86,214,255,.10),rgba(255,255,255,.02));transform:translateY(-1px)}
+.ac:active:not(.locked){transform:translateY(0)}
+.ac.locked{opacity:.55;cursor:not-allowed}
+.ac-ico{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:rgba(86,214,255,.1);color:var(--cyan);border:1px solid rgba(86,214,255,.22)}
+.ac-ico svg{width:19px;height:19px}
+.ac[data-act="hire"] .ac-ico{background:rgba(70,224,162,.1);color:var(--green);border-color:rgba(70,224,162,.22)}
+.ac[data-act="upgrade"] .ac-ico{background:rgba(169,139,255,.11);color:var(--violet);border-color:rgba(169,139,255,.25)}
+.ac[data-act="grant"] .ac-ico{background:rgba(255,198,92,.1);color:var(--amber);border-color:rgba(255,198,92,.24)}
+.ac-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ac-title{font-size:14px;font-weight:800;display:flex;align-items:center;gap:7px;flex-wrap:wrap;line-height:1.35}
+.ac-tag{font-size:10px;font-weight:600;color:var(--cyan);background:rgba(86,214,255,.1);border:1px solid rgba(86,214,255,.22);padding:1px 7px;border-radius:99px;font-family:var(--mono);white-space:nowrap}
+.ac-desc{font-size:11.5px;color:var(--muted);line-height:1.5}
+.ac-meta{font-size:10.5px;color:var(--dim);font-family:var(--mono);line-height:1.5;word-break:break-word}
+.ac-side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+.ac-cost{font-family:var(--mono);font-size:13.5px;font-weight:800;color:var(--amber);white-space:nowrap}
+.ac-cost.pos{color:var(--green)}
+.ac-cost.muted{color:var(--dim)}
+.ac-cta{font-size:11px;color:var(--cyan);white-space:nowrap;font-weight:600}
+.ac.locked .ac-cta{color:var(--dim)}
+
+/* 结束当天按钮 */
+.next-btn{
+  margin-top:12px;width:100%;display:flex;align-items:center;gap:12px;padding:14px 18px;
+  border:0;border-radius:14px;cursor:pointer;color:#03111f;text-align:left;
+  background:linear-gradient(100deg,#63dcff,#8c9dff 55%,#b18cff);
+  box-shadow:0 14px 34px rgba(70,150,255,.30),inset 0 1px 0 rgba(255,255,255,.45);
+  transition:filter .15s,transform .15s;
+}
+.next-btn:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.next-btn:active{transform:translateY(0)}
+.next-ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(3,17,31,.14);flex:none}
+.next-ico svg{width:19px;height:19px}
+.next-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.next-title{font-size:16.5px;font-weight:900;letter-spacing:.02em}
+.next-title b{font-family:var(--mono)}
+.next-sub{font-size:11.5px;font-weight:600;opacity:.82;font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.next-sub .warn-text{color:#8c0f1f}
+.next-arrow{flex:none;display:grid;place-items:center}
+.next-arrow svg{width:22px;height:22px}
+.next-btn.neg{background:linear-gradient(100deg,#ffb47a,#ff8a8a 55%,#ff7d93);box-shadow:0 14px 34px rgba(255,110,120,.28)}
+.next-btn.neg .next-sub{opacity:1}
+.next-btn.neg .next-sub .warn-text{color:#5c0a14}
+
+/* 日志 */
+.log-list{display:flex;flex-direction:column;gap:6px;max-height:318px;overflow-y:auto;padding-right:4px;scrollbar-width:thin;scrollbar-color:rgba(140,170,255,.25) transparent}
+.log-list::-webkit-scrollbar{width:6px}
+.log-list::-webkit-scrollbar-thumb{background:rgba(140,170,255,.22);border-radius:99px}
+.log-item{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;line-height:1.55;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.025);border:1px solid transparent}
+.log-day{font-family:var(--mono);font-size:10px;color:var(--dim);flex:none;margin-top:3px;min-width:30px}
+.log-ico{flex:none;font-size:13px;line-height:1.45}
+.log-txt{flex:1;color:#c8d6f2;word-break:break-word}
+.log-item.day{background:rgba(86,214,255,.05);border-color:rgba(86,214,255,.1)}
+.log-item.day .log-txt{color:var(--muted);font-family:var(--mono);font-size:11.5px}
+.log-item.act .log-txt{color:#b9cdf5}
+.log-item.bad{background:rgba(255,91,110,.09);border-color:rgba(255,91,110,.18)}
+.log-item.bad .log-txt{color:#ffb0bb}
+.log-item.award{background:rgba(255,198,92,.09);border-color:rgba(255,198,92,.22)}
+.log-item.award .log-txt{color:#ffe0a3}
+.log-item.good{background:rgba(70,224,162,.07);border-color:rgba(70,224,162,.16)}
+.log-item.good .log-txt{color:#a9f2d4}
+.log-item.grant{background:rgba(70,224,162,.08);border-color:rgba(70,224,162,.2)}
+.log-item.grant .log-txt{color:#a9f2d4}
+.log-item.dead{background:rgba(255,91,110,.14);border-color:rgba(255,91,110,.3)}
+.log-item.dead .log-txt{color:#ffd0d6;font-weight:700}
+.log-item.fresh{animation:logIn .35s ease}
+.log-empty{font-size:12px;color:var(--dim);padding:14px 4px}
+
+/* 运营状况 */
+.ops-list{display:flex;flex-direction:column}
+.ops-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12.5px;padding:5px 0}
+.ops-k{color:var(--muted);white-space:nowrap}
+.ops-v{font-family:var(--mono);font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+.ops-v em{font-style:normal;color:var(--dim);font-weight:400;font-size:10.5px;margin-left:6px}
+.ops-split{height:1px;background:var(--line-soft);margin:9px 0}
+.ops-row.total{border-top:1px solid var(--line-soft);margin-top:5px;padding-top:8px;font-weight:700}
+.pos{color:var(--green)}
+.neg{color:var(--rose)}
+
+/* 图表 */
+.chart-wrap{position:relative;height:168px}
+#chart{display:block;width:100%;height:168px;cursor:crosshair}
+.chart-tip{
+  position:absolute;pointer-events:none;z-index:3;white-space:nowrap;
+  background:rgba(7,13,27,.94);border:1px solid var(--line);border-radius:10px;
+  padding:6px 10px;font-size:11px;font-family:var(--mono);color:var(--ink);
+  transform:translate(-50%,0);box-shadow:0 10px 24px rgba(0,0,0,.45);
+}
+
+/* ============================================================
+   弹层
+   ============================================================ */
+.overlay{
+  position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
+  padding:20px;background:rgba(3,7,16,.74);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  animation:fadeIn .2s ease;overflow-y:auto;
+}
+.modal{
+  position:relative;width:min(600px,100%);max-height:calc(100vh - 40px);overflow-y:auto;
+  background:linear-gradient(180deg,#101b36,#0a1226);
+  border:1px solid rgba(140,175,255,.24);border-radius:22px;padding:28px 28px 24px;
+  box-shadow:0 40px 120px rgba(0,0,0,.6);animation:popIn .28s cubic-bezier(.2,.9,.3,1.15);
+}
+.modal::-webkit-scrollbar{width:6px}
+.modal::-webkit-scrollbar-thumb{background:rgba(140,170,255,.25);border-radius:99px}
+.modal-x{
+  position:absolute;right:16px;top:14px;width:34px;height:34px;border-radius:10px;cursor:pointer;
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);font-size:19px;line-height:1;
+}
+.modal-x:hover{color:#fff;border-color:rgba(120,200,255,.45)}
+.modal-kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;color:var(--cyan)}
+.modal h2{margin:6px 0 4px;font-size:26px;font-weight:900;letter-spacing:.02em}
+.modal-foot{display:flex;justify-content:flex-end;margin-top:20px}
+
+/* 规则内容 */
+.rules-body{display:flex;flex-direction:column;gap:16px;margin-top:14px}
+.rule-sec h3{margin:0 0 6px;font-size:13.5px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:8px}
+.rule-sec h3::before{content:"";width:3px;height:13px;border-radius:2px;background:linear-gradient(180deg,var(--cyan),var(--violet))}
+.rule-sec p{margin:0;font-size:12.8px;color:var(--muted);line-height:1.8}
+.rule-sec ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.rule-sec li{position:relative;padding-left:15px;font-size:12.8px;color:var(--muted);line-height:1.75}
+.rule-sec li::before{content:"";position:absolute;left:2px;top:.72em;width:5px;height:5px;border-radius:50%;background:rgba(86,214,255,.7)}
+.rule-sec li b{color:var(--ink);font-weight:700}
+.rule-sec code{font-family:var(--mono);font-size:11.5px;color:#bfe9ff;background:rgba(86,214,255,.1);border:1px solid rgba(86,214,255,.18);border-radius:6px;padding:1px 6px}
+.rule-sec .dim{color:var(--dim)}
+.rule-sec sup{font-size:9px}
+
+/* 结算 */
+.over-modal{width:min(560px,100%)}
+.over-kicker{font-family:var(--mono);font-size:11px;letter-spacing:.26em;color:var(--rose)}
+.over-modal h2{margin:8px 0 2px;font-size:30px}
+.over-desc{margin:0 0 10px;color:var(--muted);font-size:13px}
+.over-days{display:flex;align-items:baseline;gap:6px;font-family:var(--mono);font-weight:800;font-size:66px;line-height:1.05;letter-spacing:-.02em}
+.over-days span{background:linear-gradient(120deg,#7fe4ff,#a98bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.over-days small{font-family:var(--sans);font-size:16px;color:var(--muted);font-weight:600}
+.over-rank{font-size:12.5px;color:var(--muted);font-family:var(--mono);margin-bottom:12px}
+.over-rank b{color:var(--amber)}
+.over-rank .rank-diff{color:var(--dim);margin-left:6px}
+.over-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.over-stat{background:rgba(255,255,255,.04);border:1px solid var(--line-soft);border-radius:12px;padding:9px 12px}
+.over-stat span{display:block;font-size:10.5px;color:var(--dim)}
+.over-stat b{font-family:var(--mono);font-size:15.5px;font-weight:700;color:var(--ink)}
+.over-best{margin-top:12px;font-size:12px;color:var(--muted);font-family:var(--mono)}
+.over-best.record{color:var(--amber);font-weight:700}
+.over-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.over-actions .btn{flex:1;min-width:130px}
+.confirm-modal{width:min(420px,100%)}
+.confirm-modal p{color:var(--muted);font-size:13px;margin:6px 0 0}
+
+/* 浮动数值 / 抖动 / 闪光 / toast */
+.float-delta{
+  position:absolute;right:14px;top:9px;font-family:var(--mono);font-weight:800;font-size:13px;
+  animation:floatUp 1.35s ease-out forwards;pointer-events:none;z-index:2;white-space:nowrap;
+}
+.float-delta.up{color:var(--green)}
+.float-delta.down{color:var(--rose)}
+.bump{animation:bump .32s ease}
+body.shake .game-inner{animation:shake .5s ease}
+#dangerFlash{
+  position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse at center, transparent 45%, rgba(255,60,85,.42));
+  transition:opacity .12s ease;
+}
+#dangerFlash.on{opacity:1}
+.toasts{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:70;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:max-content;max-width:94vw}
+.toast{
+  display:flex;align-items:center;gap:10px;padding:9px 15px;border-radius:14px;max-width:100%;
+  background:rgba(9,16,33,.95);border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.5);
+  animation:toastIn .3s cubic-bezier(.2,.9,.3,1.15);transition:opacity .3s,transform .3s;
+}
+.toast .t-ico{font-size:18px;line-height:1}
+.toast .t-body{display:flex;flex-direction:column;line-height:1.35;min-width:0}
+.toast .t-body b{font-size:13px;font-weight:800}
+.toast .t-body span{font-size:11px;color:var(--muted);font-family:var(--mono)}
+.toast.bad{border-color:rgba(255,91,110,.5);background:linear-gradient(180deg,rgba(58,16,27,.96),rgba(22,9,17,.96))}
+.toast.award{border-color:rgba(255,198,92,.55);background:linear-gradient(180deg,rgba(52,40,14,.96),rgba(22,17,8,.96))}
+.toast.good{border-color:rgba(70,224,162,.45)}
+.toast.warn{border-color:rgba(255,198,92,.45)}
+.toast.out{opacity:0;transform:translateY(-6px)}
+
+/* 动画 */
+@keyframes blink{0%,55%{opacity:1}56%,100%{opacity:0}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes popIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes floatUp{0%{opacity:0;transform:translateY(7px) scale(.9)}18%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-20px) scale(1)}}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes shake{10%,90%{transform:translate(-1px,0)}20%,80%{transform:translate(2px,1px)}30%,50%,70%{transform:translate(-3px,-1px)}40%,60%{transform:translate(3px,1px)}}
+@keyframes logIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes toastIn{from{opacity:0;transform:translateY(-10px) scale(.97)}to{opacity:1;transform:none}}
+
+/* 响应式 */
+@media (max-width:1000px){
+  .hero{grid-template-columns:1fr;gap:26px}
+  .layout{grid-template-columns:1fr}
+  .hud{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .diff-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .panel-chart .chart-wrap{height:160px}
+}
+@media (max-width:640px){
+  .screen-start{padding:30px 16px 40px}
+  .game-inner{padding:12px 12px 36px}
+  .title{font-size:38px}
+  .lead{font-size:14px}
+  .action-grid{grid-template-columns:1fr}
+  .diff-tag{min-height:0}
+  .diff-name{font-size:19px}
+  .brand-text i{display:none}
+  .hud-value{font-size:22px}
+  .hud{padding:0}
+  .modal{padding:22px 18px 20px}
+  .over-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .over-days{font-size:56px}
+  .next-sub{font-size:10.5px}
+  .log-list{max-height:260px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     屏 1：难度选择
+     ============================================================ -->
+<section class="screen screen-start" id="screenStart">
+  <div class="start-inner">
+    <div class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-dot"></span>ONLINE JUDGE SIMULATOR</div>
+        <h1 class="title">
+          <span class="title-logo">QPOJ</span><span class="title-caret" aria-hidden="true"></span><span class="title-cn">运营者</span>
+        </h1>
+        <p class="lead">你写了一个在线判题系统，取名叫 <b>QPOJ</b>。<br>有限的资金、随时会掉的信誉、不知道什么时候会来的黑客——<br>想办法让这台服务器，运转得再久一点。</p>
+        <div class="chips">
+          <span class="chip">有限资源</span>
+          <span class="chip">随机事件</span>
+          <span class="chip">活得越久越好</span>
+        </div>
+      </div>
+      <div class="term" aria-hidden="true">
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-name">qpoj — status</span>
+        </div>
+        <div class="term-body">
+          <div class="t-row"><span class="t-prompt">$</span><span class="t-cmd">qpoj status</span></div>
+          <div class="t-row"><span class="t-k">QPOJ v1.0</span><span class="t-lead"></span><span class="t-v t-ok">ONLINE</span></div>
+          <div class="t-row"><span class="t-k">funds</span><span class="t-lead"></span><span class="t-v t-amber" id="termMoney">¥36,000</span></div>
+          <div class="t-row"><span class="t-k">reputation</span><span class="t-lead"></span><span class="t-v t-violet" id="termRep">100</span></div>
+          <div class="t-row"><span class="t-k">pressure</span><span class="t-lead"></span><span class="t-v t-cyan" id="termPress">×1.00</span></div>
+          <div class="t-row"><span class="t-k">students</span><span class="t-lead"></span><span class="t-v">0</span></div>
+          <div class="t-row"><span class="t-prompt">$</span><span class="t-caret"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="diff-block">
+      <div class="block-head">
+        <h2>选择难度</h2>
+        <p>越往下，启动资金越少，压力越大</p>
+      </div>
+      <div class="diff-grid" id="diffGrid"></div>
+    </div>
+
+    <div class="start-foot">
+      <button class="btn btn-primary" id="btnStart" type="button">开始运营 <span class="btn-arrow">→</span></button>
+      <button class="btn btn-ghost" id="btnRulesStart" type="button">玩法说明</button>
+    </div>
+    <div class="best-line" id="bestLine"></div>
+  </div>
+</section>
+
+<!-- ============================================================
+     屏 2：运营控制台
+     ============================================================ -->
+<section class="screen screen-game" id="screenGame" hidden>
+  <div class="game-inner">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">Q</span>
+        <span class="brand-text"><b>QPOJ</b><i>运营控制台</i></span>
+      </div>
+      <div class="topbar-right">
+        <span class="pill diff-pill" id="pillDiff" data-diff="normal"><i></i>普通</span>
+        <span class="pill day-pill">第 <b id="dayNum">1</b> 天</span>
+        <button class="icon-btn" id="btnRules" type="button" title="玩法说明" aria-label="玩法说明">?</button>
+        <button class="icon-btn" id="btnRestart" type="button" title="重新开始" aria-label="重新开始">↻</button>
+      </div>
+    </header>
+
+    <section class="hud" aria-label="核心指标">
+      <div class="hud-card money" id="hudMoneyCard">
+        <div class="hud-top"><span class="hud-label">资金</span><span class="hud-en">FUNDS</span></div>
+        <div class="hud-value" id="hudMoney">¥0</div>
+        <div class="hud-sub" id="hudMoneySub"></div>
+      </div>
+      <div class="hud-card rep" id="hudRepCard">
+        <div class="hud-top"><span class="hud-label">信誉</span><span class="hud-en">REPUTATION</span></div>
+        <div class="hud-value" id="hudRep">100<span class="hud-unit">/100</span></div>
+        <div class="rep-bar"><i id="repFill"></i></div>
+        <div class="hud-sub" id="hudRepSub"></div>
+      </div>
+      <div class="hud-card net" id="hudNetCard">
+        <div class="hud-top"><span class="hud-label">今日净收支</span><span class="hud-en">DAILY NET</span></div>
+        <div class="hud-value" id="hudNet">¥0</div>
+        <div class="hud-sub" id="hudNetSub"></div>
+      </div>
+      <div class="hud-card stu" id="hudStuCard">
+        <div class="hud-top"><span class="hud-label">在读学员</span><span class="hud-en">STUDENTS</span></div>
+        <div class="hud-value" id="hudStudents">0</div>
+        <div class="hud-sub" id="hudStuSub"></div>
+      </div>
+    </section>
+
+    <main class="layout">
+      <div class="col-main">
+        <section class="panel panel-actions">
+          <div class="panel-head">
+            <h2>今日运营</h2>
+            <p class="hint" id="hintLine"></p>
+          </div>
+          <div class="action-grid" id="actionGrid"></div>
+          <button class="next-btn" id="btnNext" type="button">
+            <span class="next-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11Z"/></svg>
+            </span>
+            <span class="next-info">
+              <span class="next-title">结束第 <b id="nextDay">1</b> 天</span>
+              <span class="next-sub" id="nextSub"></span>
+            </span>
+            <span class="next-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            </span>
+          </button>
+        </section>
+
+        <section class="panel panel-log">
+          <div class="panel-head">
+            <h2>事件日志</h2>
+            <p class="hint">每一次结算与突发状况</p>
+          </div>
+          <div class="log-list" id="logList"></div>
+        </section>
+      </div>
+
+      <aside class="col-side">
+        <section class="panel panel-ops">
+          <div class="panel-head"><h2>运营状况</h2></div>
+          <div id="opsBody"></div>
+        </section>
+        <section class="panel panel-chart">
+          <div class="panel-head">
+            <h2>资金 &amp; 信誉</h2>
+            <p class="legend"><i class="lg-money"></i>资金<i class="lg-rep"></i>信誉</p>
+          </div>
+          <div class="chart-wrap" id="chartWrap">
+            <canvas id="chart" aria-label="资金与信誉趋势图"></canvas>
+            <div class="chart-tip" id="chartTip" hidden></div>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+</section>
+
+<!-- ============================================================
+     弹层：玩法说明
+     ============================================================ -->
+<div class="overlay" id="rulesOverlay" hidden>
+  <div class="modal rules-modal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <button class="modal-x" type="button" data-close aria-label="关闭">×</button>
+    <div class="modal-kicker">HOW TO PLAY</div>
+    <h2 id="rulesTitle">玩法说明</h2>
+    <div class="rules-body">
+      <section class="rule-sec">
+        <h3>目标</h3>
+        <p>让 <b>QPOJ</b> 尽可能久地运行下去，存活天数就是你的成绩。资金或信誉任意一项归零，游戏立刻结束。信誉上限 100。</p>
+      </section>
+      <section class="rule-sec">
+        <h3>每天会发生什么</h3>
+        <ul>
+          <li><b>学费收入</b>：每位在读学员每天贡献 <code>¥10</code>。</li>
+          <li><b>固定支出</b>：服务器维护费 + 员工工资，两者都会随「运营压力」上涨。</li>
+          <li><b>招生</b>：学员每天向 <code>生源需求</code> 与 <code>网校名额</code> 中较小的那个靠拢。<span class="dim">生源需求 = 信誉 × 12 + 名气（省队学员带来的热度）。</span></li>
+        </ul>
+      </section>
+      <section class="rule-sec">
+        <h3>你可以做的事</h3>
+        <ul>
+          <li><b>开展网校</b>：¥5,000 起（每多开一个班贵 40%），网校名额 +200。</li>
+          <li><b>招聘员工</b>：招聘费 ¥2,000 起（每多 1 人 +¥500），日薪 ¥350 起；服务器承载 +200、投诉率下降、防御 +2.5%。</li>
+          <li><b>加强服务器配置</b>：¥3,000 起（等级越高越贵），承载 +500、防御 +4%，维护费随之上涨；最高 Lv.10。</li>
+          <li><b>申请政府批款</b>：每 7 天可申请一次，额度 = (¥4,000 + 信誉 × 140) × 难度系数；信誉低于 30 会被驳回。</li>
+        </ul>
+      </section>
+      <section class="rule-sec">
+        <h3>随机事件</h3>
+        <ul>
+          <li><b>被投诉</b>：信誉扣除 <code>[1, 5)</code> 内的随机整数（1～4），并扣掉当前资金的 <code>1.5%</code>，<b>向上取整</b>。</li>
+          <li><b>黑客攻击</b>：损失资金并扣除信誉。服务器<b>防御</b>越高，越不容易被攻破、损失越小，还能拦截攻击。</li>
+          <li><b>学员进入省队</b>：奖励 ¥6,000，信誉 +6，名气 +150（生源需求增加）。</li>
+          <li><b>服务器过载</b>：在读学员多于服务器承载时，每天信誉 −2，投诉率大涨。</li>
+          <li><b>口碑回升</b>：学员超过 200 人且没有过载时，信誉偶尔会 +1。</li>
+        </ul>
+      </section>
+      <section class="rule-sec">
+        <h3>运营压力</h3>
+        <p>第 N 天的压力 = <code>(1 + (N − 1) / 15)<sup>1.5</sup> × 难度系数</code>。维护费、工资、投诉率、黑客频率与损失都会跟着它一起涨——越到后期，越难撑。</p>
+      </section>
+    </div>
+    <div class="modal-foot"><button class="btn btn-primary" type="button" data-close>知道了</button></div>
+  </div>
+</div>
+
+<!-- ============================================================
+     弹层：结算
+     ============================================================ -->
+<div class="overlay" id="overOverlay" hidden>
+  <div class="modal over-modal" role="dialog" aria-modal="true" aria-labelledby="overTitle">
+    <div class="over-kicker">GAME OVER</div>
+    <h2 id="overTitle">资金耗尽</h2>
+    <p class="over-desc" id="overDesc"></p>
+    <div class="over-days"><span id="overDays">0</span><small>天</small></div>
+    <div class="over-rank" id="overRank"></div>
+    <div class="over-stats" id="overStats"></div>
+    <div class="over-best" id="overBest"></div>
+    <div class="over-actions">
+      <button class="btn btn-primary" id="btnAgain" type="button">再来一局</button>
+      <button class="btn btn-ghost" id="btnHome" type="button">换个难度</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     弹层：确认重新开始
+     ============================================================ -->
+<div class="overlay" id="confirmOverlay" hidden>
+  <div class="modal confirm-modal" role="dialog" aria-modal="true">
+    <h2>结束本次运营？</h2>
+    <p>当前进度会丢失，并返回难度选择界面。</p>
+    <div class="over-actions">
+      <button class="btn btn-ghost" id="btnCancelConfirm" type="button">继续运营</button>
+      <button class="btn btn-danger" id="btnOkConfirm" type="button">放弃并返回</button>
+    </div>
+  </div>
+</div>
+
+<div id="dangerFlash" aria-hidden="true"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     1. 配置与常量
+     ============================================================ */
+  const K = {
+    TUITION: 10,               // 每位学员每天的学费
+    CLASS_SLOTS: 200,          // 每个网校班级的名额
+    CLASS_BASE: 5000,          // 第一个班级的价格
+    CLASS_GROW: 1.4,           // 每多开一个班，价格 ×1.4
+    SERVER_CAP: 500,           // 每级服务器的承载
+    STAFF_CAP: 200,            // 每名员工带来的承载
+    UPG_BASE: 3000,            // 服务器 Lv.1 → Lv.2 的价格
+    UPG_EXP: 1.7,              // 升级价格随等级的增长指数
+    MAX_LV: 10,
+    HIRE_BASE: 2000,           // 第一个员工的招聘费
+    HIRE_STEP: 500,            // 每多一名员工，招聘费增加
+    SALARY: 350,               // 员工日薪（会乘运营压力）
+    MAINT_BASE: 160,           // 服务器维护费基数（会乘 Lv^1.9 与运营压力）
+    MAINT_EXP: 1.9,
+    PRES_DIV: 15,              // 运营压力： (1 + (day-1)/15)^1.5
+    PRES_EXP: 1.5,
+    GRANT_BASE: 4000,          // 政府批款：4000 + 信誉 × 140
+    GRANT_PER_REP: 140,
+    GRANT_CD: 7,               // 批款冷却天数
+    GRANT_MIN_REP: 30,         // 低于该信誉会被驳回
+    GROWTH: 0.15,              // 每天向目标人数靠拢的比例
+    CHURN: 0.1,                // 生源不足时的流失比例
+    COMP_BASE: 0.045,          // 投诉基础概率
+    HACK_BASE: 0.05,           // 黑客攻击基础概率
+    AWARD_MONEY: 6000,         // 学员进入省队的奖金
+    AWARD_REP: 6,
+    AWARD_BRAND: 150,          // 名气（生源需求）增加
+    RECOVER_P: 0.25,           // 每天口碑自然回升 +1 的概率
+    HACK_DMG_BASE: 2000,
+    HACK_DMG_DAY: 150,
+    DEF_CAP: 0.75,             // 防御上限
+    DEMAND_PER_REP: 12,
+  };
+
+  const DIFFS = {
+    easy:   { name: '简单', money: 70000, rep: 100, hack: 0.75, comp: 0.8,  grant: 1.10, press: 0.75, level: 1, tag: '资金充裕，先熟悉运营节奏' },
+    normal: { name: '普通', money: 36000, rep: 100, hack: 1.00, comp: 1.0,  grant: 1.00, press: 1.00, level: 2, tag: '标准难度，稳扎稳打地活下去' },
+    hard:   { name: '困难', money: 18000, rep: 85,  hack: 1.30, comp: 1.25, grant: 0.90, press: 1.30, level: 3, tag: '资金吃紧，投诉与攻击更频繁' },
+    hell:   { name: '地狱', money: 9000,  rep: 70,  hack: 1.60, comp: 1.50, grant: 0.80, press: 1.55, level: 4, tag: '每一分钱都要花在刀刃上' },
+  };
+  const ORDER = ['easy', 'normal', 'hard', 'hell'];
+  const STUDENT_NAMES = ['陈奕帆', '林知远', '王一诺', '张梓涵', '李思齐', '周雨桐', '吴子豪', '许嘉禾', '赵清和', '郑书瑶', '沈亦舟', '顾明澈', '苏念安', '程星河', '唐可欣', '陆子谦'];
+  const STORE_KEY = 'qpoj.best.v1';
+
+  const ICON = {
+    school: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12.5V17c3 3 9 3 12 0v-4.5"/><path d="M22 10v5"/></svg>',
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20"/><circle cx="8.5" cy="7" r="3.5"/><path d="M19 8v6"/><path d="M22 11h-6"/></svg>',
+    server: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3" width="19" height="7" rx="2"/><rect x="2.5" y="14" width="19" height="7" rx="2"/><path d="M6.5 6.5h.01M6.5 17.5h.01"/><path d="M11 6.5h5M11 17.5h5"/></svg>',
+    bank: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V10M9.5 21V10M14.5 21V10M19 21V10"/><path d="M12 3 21 8H3l9-5Z"/></svg>',
+  };
+
+  /* ============================================================
+     2. 小工具
+     ============================================================ */
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const fmtInt = (n) => Math.round(n).toLocaleString('en-US');
+  const fmtMoney = (n) => '¥' + fmtInt(Math.abs(n));
+  function signedMoney(n) {
+    if (n > 0) return '+' + fmtMoney(n);
+    if (n < 0) return '−' + fmtMoney(n);
+    return '¥0';
+  }
+  function signedInt(n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n); }
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const pct = (v) => Math.round(v * 100) + '%';
+
+  function loadBest() {
+    const out = { easy: 0, normal: 0, hard: 0, hell: 0 };
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        const obj = JSON.parse(raw);
+        ORDER.forEach(k => { if (Number(obj[k]) > 0) out[k] = Math.floor(Number(obj[k])); });
+      }
+    } catch (e) { /* 忽略存储不可用 */ }
+    return out;
+  }
+  function saveBest() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(best)); } catch (e) { /* 忽略 */ }
+  }
+
+  function rankOf(days) {
+    if (days >= 100) return '不死神话';
+    if (days >= 70) return 'QPOJ 传奇';
+    if (days >= 45) return '金牌站长';
+    if (days >= 25) return '资深运维';
+    if (days >= 10) return '初级站长';
+    return '临时工';
+  }
+
+  /* ============================================================
+     3. 状态与派生数据
+     ============================================================ */
+  let S = null;
+  let selectedDiff = 'normal';
+  let best = loadBest();
+  let logSeq = 0;
+  let lastLogSeq = 0;
+  let overTimer = null;
+  let chartGeom = null;
+
+  function createState(diffKey) {
+    const d = DIFFS[diffKey];
+    return {
+      diff: diffKey,
+      day: 1,
+      money: d.money,
+      rep: d.rep,
+      lv: 1,
+      staff: 0,
+      classes: 0,
+      students: 0,
+      brand: 0,
+      nextGrant: 1,
+      over: false,
+      reason: '',
+      isRecord: false,
+      prevBest: 0,
+      stats: { income: 0, upkeep: 0, grants: 0, complaints: 0, hacks: 0, blocks: 0, awards: 0, peakStudents: 0 },
+      log: [],
+      history: [{ day: 0, money: d.money, rep: d.rep }],
+    };
+  }
+
+  function pressureOf(day, d) {
+    return Math.pow(1 + (day - 1) / K.PRES_DIV, K.PRES_EXP) * d.press;
+  }
+
+  function clsCost(n) { return Math.round(K.CLASS_BASE * Math.pow(K.CLASS_GROW, n)); }
+  function upgCost(lv) { return Math.round(K.UPG_BASE * Math.pow(lv, K.UPG_EXP)); }
+  function hireCost(n) { return Math.round(K.HIRE_BASE + K.HIRE_STEP * n); }
+
+  function derive(s) {
+    const d = DIFFS[s.diff];
+    const pr = pressureOf(s.day, d);
+    const slots = K.CLASS_SLOTS * s.classes;
+    const serverCap = K.SERVER_CAP * s.lv + K.STAFF_CAP * s.staff;
+    const demand = Math.round(s.rep * K.DEMAND_PER_REP + s.brand);
+    const tuition = s.students * K.TUITION;
+    const maint = Math.round(K.MAINT_BASE * Math.pow(s.lv, K.MAINT_EXP) * pr);
+    const wage = Math.round(K.SALARY * pr) * s.staff;
+    const upkeep = maint + wage;
+    const defense = Math.min(K.DEF_CAP, 0.04 * (s.lv - 1) + 0.025 * s.staff);
+    return {
+      d, pr, slots, serverCap, demand, tuition, maint, wage, upkeep, defense,
+      net: tuition - upkeep,
+      overloaded: s.students > serverCap,
+      classCost: clsCost(s.classes),
+      upgCost: upgCost(s.lv),
+      hireCost: hireCost(s.staff),
+      grantAmt: Math.round((K.GRANT_BASE + K.GRANT_PER_REP * s.rep) * d.grant),
+      grantWait: Math.max(0, s.nextGrant - s.day),
+      canGrant: s.day >= s.nextGrant && s.rep >= K.GRANT_MIN_REP,
+      atMaxLv: s.lv >= K.MAX_LV,
+    };
+  }
+
+  function snapshot() { return { money: S.money, rep: S.rep, students: S.students }; }
+
+  /* ============================================================
+     4. 日志 / 提示 / 动效
+     ============================================================ */
+  function addLog(day, type, icon, text) {
+    S.log.push({ seq: ++logSeq, day, type, icon, text });
+    if (S.log.length > 400) S.log.splice(0, S.log.length - 400);
+  }
+
+  function toast(icon, title, sub, type) {
+    const box = $('#toasts');
+    const el = document.createElement('div');
+    el.className = 'toast ' + (type || '');
+    el.innerHTML = '<span class="t-ico">' + icon + '</span><span class="t-body"><b>' + title + '</b>' +
+      (sub ? '<span>' + sub + '</span>' : '') + '</span>';
+    box.appendChild(el);
+    while (box.children.length > 3) box.firstElementChild.remove();
+    setTimeout(() => {
+      el.classList.add('out');
+      setTimeout(() => el.remove(), 320);
+    }, 3300);
+  }
+
+  function deny(msg) { toast('⚠️', msg, '', 'warn'); }
+
+  function floatDelta(card, text, dir) {
+    if (!card) return;
+    const el = document.createElement('span');
+    el.className = 'float-delta ' + dir;
+    el.textContent = text;
+    card.appendChild(el);
+    setTimeout(() => el.remove(), 1400);
+  }
+
+  function bump(el) {
+    if (!el) return;
+    el.classList.remove('bump');
+    void el.offsetWidth;
+    el.classList.add('bump');
+    setTimeout(() => el.classList.remove('bump'), 340);
+  }
+
+  function fxShake() {
+    document.body.classList.remove('shake');
+    void document.body.offsetWidth;
+    document.body.classList.add('shake');
+    setTimeout(() => document.body.classList.remove('shake'), 540);
+  }
+
+  function fxFlash() {
+    const f = $('#dangerFlash');
+    if (!f) return;
+    f.classList.add('on');
+    setTimeout(() => f.classList.remove('on'), 170);
+  }
+
+  /* ============================================================
+     5. 弹层控制
+     ============================================================ */
+  function openModal(el) { if (el) el.hidden = false; }
+  function closeModal(el) { if (el) el.hidden = true; }
+  function closeAllModals() { document.querySelectorAll('.overlay').forEach(m => { m.hidden = true; }); }
+
+  /* ============================================================
+     6. 开始界面渲染
+     ============================================================ */
+  function renderDiffCards() {
+    $('#diffGrid').innerHTML = ORDER.map(k => {
+      const d = DIFFS[k];
+      const pips = Array.from({ length: 4 }, (_, i) => '<i class="' + (i < d.level ? 'on' : '') + '"></i>').join('');
+      const b = best[k];
+      return '' +
+        '<button class="diff-card' + (k === selectedDiff ? ' selected' : '') + '" data-diff="' + k + '" type="button">' +
+          '<span class="diff-top">' +
+            '<span class="diff-name">' + d.name + '</span>' +
+            '<span class="diff-pips">' + pips + '</span>' +
+          '</span>' +
+          '<span class="diff-tag">' + d.tag + '</span>' +
+          '<span class="diff-stats">' +
+            '<span>初始资金 <b>' + fmtMoney(d.money) + '</b></span>' +
+            '<span>初始信誉 <b>' + d.rep + '</b></span>' +
+            '<span>运营压力 <b>×' + d.press.toFixed(2) + '</b></span>' +
+          '</span>' +
+          '<span class="diff-best">最佳纪录：<b>' + (b ? b + ' 天' : '—') + '</b></span>' +
+        '</button>';
+    }).join('');
+  }
+
+  function renderBestLine() {
+    const parts = ORDER.map(k => DIFFS[k].name + ' <b>' + (best[k] ? best[k] + ' 天' : '—') + '</b>');
+    $('#bestLine').innerHTML = '最佳纪录　' + parts.join('　·　');
+  }
+
+  function updateTerm(k) {
+    const d = DIFFS[k];
+    $('#termMoney').textContent = fmtMoney(d.money);
+    $('#termRep').textContent = String(d.rep);
+    $('#termPress').textContent = '×' + d.press.toFixed(2);
+  }
+
+  function selectDiff(k) {
+    selectedDiff = k;
+    document.querySelectorAll('.diff-card').forEach(c => {
+      c.classList.toggle('selected', c.dataset.diff === k);
+    });
+    updateTerm(k);
+    $('#btnStart').innerHTML = '以「' + DIFFS[k].name + '」难度开始运营 <span class="btn-arrow">→</span>';
+  }
+
+  function refreshStartScreen() {
+    renderDiffCards();
+    renderBestLine();
+    selectDiff(selectedDiff);
+  }
+
+  /* ============================================================
+     7. 游戏界面渲染
+     ============================================================ */
+  function renderTop() {
+    const d = DIFFS[S.diff];
+    const pill = $('#pillDiff');
+    pill.dataset.diff = S.diff;
+    pill.innerHTML = '<i></i>' + d.name;
+    $('#dayNum').textContent = S.day;
+  }
+
+  function renderHud(dv, prev) {
+    const moneyCard = $('#hudMoneyCard');
+    const repCard = $('#hudRepCard');
+    const stuCard = $('#hudStuCard');
+    const netCard = $('#hudNetCard');
+
+    $('#hudMoney').textContent = fmtMoney(S.money);
+    $('#hudMoneySub').textContent = '累计学费 +' + fmtMoney(S.stats.income) + ' · 支出 −' + fmtMoney(S.stats.upkeep);
+
+    $('#hudRep').innerHTML = S.rep + '<span class="hud-unit">/100</span>';
+    $('#repFill').style.width = clamp(S.rep, 0, 100) + '%';
+    $('#hudRepSub').textContent = '生源需求 ' + fmtInt(dv.demand) + ' 人';
+
+    const net = dv.net;
+    const netEl = $('#hudNet');
+    netEl.textContent = signedMoney(net);
+    netEl.className = 'hud-value ' + (net >= 0 ? 'pos' : 'neg');
+    $('#hudNetSub').textContent = '学费 +' + fmtMoney(dv.tuition) + ' · 支出 −' + fmtMoney(dv.upkeep);
+
+    $('#hudStudents').textContent = fmtInt(S.students);
+    const stuSub = $('#hudStuSub');
+    if (dv.overloaded) {
+      stuSub.innerHTML = '<span class="warn-text">⚠ 过载 ' + fmtInt(S.students - dv.serverCap) + ' 人</span> · 承载 ' + fmtInt(dv.serverCap);
+    } else {
+      stuSub.textContent = '网校名额 ' + fmtInt(dv.slots) + ' · 承载 ' + fmtInt(dv.serverCap);
+    }
+    stuCard.classList.toggle('danger', dv.overloaded);
+    netCard.classList.toggle('danger', net < 0 && S.day > 1);
+
+    if (prev) {
+      if (prev.money !== S.money) {
+        floatDelta(moneyCard, signedMoney(S.money - prev.money), S.money > prev.money ? 'up' : 'down');
+        bump($('#hudMoney'));
+      }
+      if (prev.rep !== S.rep) {
+        const dir = S.rep > prev.rep ? 'up' : 'down';
+        floatDelta(repCard, signedInt(S.rep - prev.rep), dir);
+        bump($('#hudRep'));
+      }
+      if (prev.students !== S.students) bump($('#hudStudents'));
+    }
+  }
+
+  function actionCard(o) {
+    return '' +
+      '<button class="ac' + (o.locked ? ' locked' : '') + '" data-act="' + o.act + '" type="button"' + (o.locked ? ' aria-disabled="true"' : '') + '>' +
+        '<span class="ac-ico">' + o.icon + '</span>' +
+        '<span class="ac-main">' +
+          '<span class="ac-title">' + o.title + (o.tag ? '<span class="ac-tag">' + o.tag + '</span>' : '') + '</span>' +
+          '<span class="ac-desc">' + o.desc + '</span>' +
+          '<span class="ac-meta">' + o.meta + '</span>' +
+        '</span>' +
+        '<span class="ac-side">' +
+          '<span class="ac-cost' + (o.costCls ? ' ' + o.costCls : '') + '">' + o.cost + '</span>' +
+          '<span class="ac-cta">' + o.cta + '</span>' +
+        '</span>' +
+      '</button>';
+  }
+
+  function hintOf(dv) {
+    if (S.classes === 0) return { text: '先「开展网校」开一个班，学员才会来报名。', warn: false };
+    if (dv.overloaded) return { text: '⚠ 过载 ' + fmtInt(S.students - dv.serverCap) + ' 人：每天信誉 −2，尽快升级服务器或招聘员工。', warn: true };
+    if (S.students === 0) return { text: '班级已开好，结束今天后学员就会陆续报名。', warn: false };
+    if (dv.demand > dv.slots && S.students >= dv.slots) return { text: '网校名额已满：再「开展网校」才能招到更多学员。', warn: false };
+    if (dv.demand > dv.serverCap) return { text: '服务器承载 ' + fmtInt(dv.serverCap) + ' 低于生源需求 ' + fmtInt(dv.demand) + '，学员变多后会过载。', warn: false };
+    return { text: '运营平稳。留意每天上涨的维护费和随时可能到来的黑客攻击。', warn: false };
+  }
+
+  function renderActions(dv) {
+    const grid = $('#actionGrid');
+
+    const classOk = S.money > dv.classCost;
+    const hireOk = S.money > dv.hireCost;
+    const upgOk = !dv.atMaxLv && S.money > dv.upgCost;
+
+    let grantMeta, grantCost, grantCostCls, grantCta;
+    if (dv.canGrant) {
+      grantMeta = '本次可申请 ' + fmtMoney(dv.grantAmt);
+      grantCost = '+' + fmtMoney(dv.grantAmt);
+      grantCostCls = 'pos';
+      grantCta = '申请批款 →';
+    } else if (S.day < S.nextGrant) {
+      grantMeta = '冷却中 · 还需 ' + dv.grantWait + ' 天';
+      grantCost = '—';
+      grantCostCls = 'muted';
+      grantCta = '冷却中';
+    } else {
+      grantMeta = '信誉需 ≥ ' + K.GRANT_MIN_REP + '（当前 ' + S.rep + '）';
+      grantCost = '—';
+      grantCostCls = 'muted';
+      grantCta = '信誉不足';
+    }
+
+    grid.innerHTML = [
+      actionCard({
+        act: 'class', icon: ICON.school, title: '开展网校',
+        tag: '+' + K.CLASS_SLOTS + ' 名额',
+        desc: '开设新班级，扩招更多学员',
+        meta: S.classes === 0 ? '尚未开展网校 · 名额 0' : '已开 ' + S.classes + ' 个班 · 名额 ' + fmtInt(dv.slots),
+        cost: fmtMoney(dv.classCost), cta: '开设班级 →', locked: !classOk,
+      }),
+      actionCard({
+        act: 'hire', icon: ICON.user, title: '招聘员工',
+        tag: '+' + K.STAFF_CAP + ' 承载',
+        desc: '投诉率下降 · 服务器防御 +2.5%',
+        meta: '现有 ' + S.staff + ' 人 · 日薪 ' + fmtMoney(Math.round(K.SALARY * dv.pr)) + '/人',
+        cost: fmtMoney(dv.hireCost), cta: '招聘 1 人 →', locked: !hireOk,
+      }),
+      actionCard({
+        act: 'upgrade', icon: ICON.server, title: '加强服务器配置',
+        tag: dv.atMaxLv ? '已满级' : 'Lv.' + S.lv + '→Lv.' + (S.lv + 1),
+        desc: '承载 +' + K.SERVER_CAP + ' · 防御 +4%',
+        meta: '承载 ' + fmtInt(dv.serverCap) + ' · 维护 ' + fmtMoney(dv.maint) + '/天',
+        cost: dv.atMaxLv ? '已满级' : fmtMoney(dv.upgCost),
+        costCls: dv.atMaxLv ? 'muted' : '',
+        cta: dv.atMaxLv ? '已达上限' : '升级 →',
+        locked: !upgOk,
+      }),
+      actionCard({
+        act: 'grant', icon: ICON.bank, title: '申请政府批款',
+        tag: '7 天 / 次',
+        desc: '政府扶持资金，额度随信誉提高',
+        meta: grantMeta,
+        cost: grantCost, costCls: grantCostCls, cta: grantCta,
+        locked: !dv.canGrant,
+      }),
+    ].join('');
+
+    const h = hintOf(dv);
+    const hintEl = $('#hintLine');
+    hintEl.textContent = h.text;
+    hintEl.className = 'hint' + (h.warn ? ' warn' : '');
+
+    $('#nextDay').textContent = S.day;
+    const sub = $('#nextSub');
+    if (dv.net >= 0) {
+      sub.innerHTML = '预计净收支 <b>+' + fmtMoney(dv.net) + '</b> · 学员 ' + fmtInt(S.students) + ' 人';
+    } else {
+      sub.innerHTML = '<span class="warn-text">⚠ 预计净亏损 −' + fmtMoney(-dv.net) + '</span> · 学员 ' + fmtInt(S.students) + ' 人';
+    }
+    $('#btnNext').classList.toggle('neg', dv.net < 0);
+  }
+
+  function renderOps(dv) {
+    const rows = [
+      ['服务器等级', 'Lv.' + S.lv, '承载 ' + fmtInt(dv.serverCap)],
+      ['防御能力', pct(dv.defense), '拦截 / 减伤'],
+      ['员工', S.staff + ' 人', '日薪 ' + fmtMoney(Math.round(K.SALARY * dv.pr)) + '/人'],
+      ['网校班级', S.classes + ' 个', '名额 ' + fmtInt(dv.slots)],
+      ['运营压力', '×' + dv.pr.toFixed(2), '第 ' + S.day + ' 天'],
+      ['入选省队', S.stats.awards + ' 人', ''],
+    ];
+    const item = (k, v, em) => '<div class="ops-row"><span class="ops-k">' + k + '</span><span class="ops-v">' + v + (em ? '<em>' + em + '</em>' : '') + '</span></div>';
+
+    $('#opsBody').innerHTML =
+      '<div class="ops-list">' + rows.map(r => item(r[0], r[1], r[2])).join('') + '</div>' +
+      '<div class="ops-split"></div>' +
+      '<div class="ops-list">' +
+        item('学费收入', '<span class="' + (dv.tuition > 0 ? 'pos' : '') + '">' + signedMoney(dv.tuition) + '</span>', '') +
+        item('服务器维护', '<span class="neg">' + signedMoney(-dv.maint) + '</span>', '') +
+        item('员工工资', '<span class="neg">' + signedMoney(-dv.wage) + '</span>', '') +
+        '<div class="ops-row total"><span class="ops-k">今日净收支</span><span class="ops-v ' + (dv.net >= 0 ? 'pos' : 'neg') + '">' + signedMoney(dv.net) + '</span></div>' +
+      '</div>';
+  }
+
+  function renderLog() {
+    const box = $('#logList');
+    if (!S || !S.log.length) {
+      box.innerHTML = '<div class="log-empty">还没有事件。结束一天后，这里会出现结算与突发状况。</div>';
+      return;
+    }
+    const list = S.log.slice(-70).reverse();
+    let html = '';
+    for (const e of list) {
+      const fresh = e.seq > lastLogSeq ? ' fresh' : '';
+      html += '<div class="log-item ' + e.type + fresh + '"><span class="log-day">D' + e.day + '</span>' +
+        '<span class="log-ico">' + e.icon + '</span><span class="log-txt">' + e.text + '</span></div>';
+    }
+    box.innerHTML = html;
+    lastLogSeq = S.log[S.log.length - 1].seq;
+  }
+
+  function renderAll(prev) {
+    if (!S) return;
+    const dv = derive(S);
+    renderTop();
+    renderHud(dv, prev);
+    renderActions(dv);
+    renderOps(dv);
+    drawChart();
+    renderLog();
+  }
+
+  /* ============================================================
+     8. 图表
+     ============================================================ */
+  function niceMax(v) {
+    if (v <= 0) return 1;
+    const p = Math.pow(10, Math.floor(Math.log10(v)));
+    const d = v / p;
+    const m = d <= 1 ? 1 : d <= 2 ? 2 : d <= 2.5 ? 2.5 : d <= 5 ? 5 : 10;
+    return m * p;
+  }
+
+  function drawChart() {
+    const cv = $('#chart');
+    const wrap = $('#chartWrap');
+    if (!cv || !wrap || !S) return;
+    const w = Math.max(220, wrap.clientWidth);
+    const h = 168;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    cv.style.width = w + 'px';
+    cv.style.height = h + 'px';
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const hist = S.history;
+    const n = hist.length;
+    const padL = 6, padR = 8, padT = 22, padB = 22;
+    const cw = w - padL - padR;
+    const ch = h - padT - padB;
+    let maxMoney = 1;
+    for (const p of hist) maxMoney = Math.max(maxMoney, p.money);
+    maxMoney = niceMax(maxMoney * 1.12);
+    const X = i => padL + (n <= 1 ? cw / 2 : (i / (n - 1)) * cw);
+    const YM = v => padT + ch * (1 - v / maxMoney);
+    const YR = v => padT + ch * (1 - v / 100);
+
+    /* 网格 */
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(140,170,255,.10)';
+    for (let i = 0; i <= 2; i++) {
+      const y = padT + (ch * i) / 2;
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(w - padR, y);
+      ctx.stroke();
+    }
+
+    /* 轴标签 */
+    ctx.font = '10px ui-monospace, Menlo, Consolas, monospace';
+    ctx.textBaseline = 'bottom';
+    ctx.fillStyle = 'rgba(140,160,200,.6)';
+    ctx.textAlign = 'left';
+    ctx.fillText('起点', padL, h - 5);
+    ctx.textAlign = 'right';
+    ctx.fillText('第 ' + hist[n - 1].day + ' 天', w - padR, h - 5);
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(86,214,255,.72)';
+    ctx.fillText(fmtMoney(maxMoney), padL + 2, 3);
+
+    if (n > 1) {
+      /* 资金面积 */
+      const grad = ctx.createLinearGradient(0, padT, 0, padT + ch);
+      grad.addColorStop(0, 'rgba(86,214,255,.26)');
+      grad.addColorStop(1, 'rgba(86,214,255,0)');
+      ctx.beginPath();
+      hist.forEach((p, i) => { const x = X(i), y = YM(p.money); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      ctx.lineTo(X(n - 1), padT + ch);
+      ctx.lineTo(X(0), padT + ch);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      /* 信誉线 */
+      ctx.beginPath();
+      hist.forEach((p, i) => { const x = X(i), y = YR(p.rep); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      ctx.strokeStyle = 'rgba(169,139,255,.92)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      /* 资金线 */
+      ctx.beginPath();
+      hist.forEach((p, i) => { const x = X(i), y = YM(p.money); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      ctx.strokeStyle = '#56d6ff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      /* 端点 */
+      const last = hist[n - 1];
+      ctx.beginPath(); ctx.arc(X(n - 1), YM(last.money), 3.2, 0, Math.PI * 2); ctx.fillStyle = '#a8ecff'; ctx.fill();
+      ctx.beginPath(); ctx.arc(X(n - 1), YR(last.rep), 2.8, 0, Math.PI * 2); ctx.fillStyle = '#cbb7ff'; ctx.fill();
+    }
+
+    chartGeom = { padL, padR, padT, padB, cw, ch, n, w, h };
+  }
+
+  function onChartMove(ev) {
+    const tip = $('#chartTip');
+    if (!S || !chartGeom || S.history.length < 2) { if (tip) tip.hidden = true; return; }
+    const cv = $('#chart');
+    const rect = cv.getBoundingClientRect();
+    const g = chartGeom;
+    const x = ev.clientX - rect.left;
+    const i = clamp(Math.round(((x - g.padL) / g.cw) * (g.n - 1)), 0, g.n - 1);
+    const p = S.history[i];
+    tip.hidden = false;
+    tip.innerHTML = '<b>第 ' + p.day + ' 天</b><br>资金 ' + fmtMoney(p.money) + ' · 信誉 ' + p.rep;
+    const tx = g.padL + (g.n <= 1 ? g.cw / 2 : (i / (g.n - 1)) * g.cw);
+    tip.style.left = clamp(tx, 58, rect.width - 58) + 'px';
+    tip.style.top = '2px';
+  }
+
+  /* ============================================================
+     9. 游戏流程
+     ============================================================ */
+  function startGame(key) {
+    closeAllModals();
+    clearTimeout(overTimer);
+    S = createState(key);
+    logSeq = 0;
+    lastLogSeq = 0;
+    selectedDiff = key;
+    $('#screenStart').hidden = true;
+    $('#screenGame').hidden = false;
+    const d = DIFFS[key];
+    addLog(1, 'act', '🚀', 'QPOJ 开站！难度「' + d.name + '」，启动资金 ' + fmtMoney(d.money) + '，信誉 ' + d.rep + '。');
+    renderAll();
+    window.scrollTo(0, 0);
+  }
+
+  function goHome() {
+    closeAllModals();
+    clearTimeout(overTimer);
+    S = null;
+    $('#screenGame').hidden = true;
+    $('#screenStart').hidden = false;
+    refreshStartScreen();
+    window.scrollTo(0, 0);
+  }
+
+  function doAction(kind) {
+    if (!S || S.over) return;
+    const dv = derive(S);
+    const prev = snapshot();
+
+    if (kind === 'class') {
+      if (S.money <= dv.classCost) return deny('开设班级需要 ' + fmtMoney(dv.classCost) + '，资金不足');
+      S.money -= dv.classCost;
+      S.classes += 1;
+      addLog(S.day, 'act', '🏫', '开展网校：开设第 ' + S.classes + ' 个班级（名额 +' + K.CLASS_SLOTS + '），花费 ' + fmtMoney(dv.classCost));
+    } else if (kind === 'hire') {
+      if (S.money <= dv.hireCost) return deny('招聘需要 ' + fmtMoney(dv.hireCost) + '，资金不足');
+      S.money -= dv.hireCost;
+      S.staff += 1;
+      addLog(S.day, 'act', '🧑‍💻', '招聘员工：现有 ' + S.staff + ' 名员工（承载 +' + K.STAFF_CAP + '、防御 +2.5%），花费 ' + fmtMoney(dv.hireCost));
+    } else if (kind === 'upgrade') {
+      if (dv.atMaxLv) return deny('服务器已达最高等级 Lv.' + K.MAX_LV);
+      if (S.money <= dv.upgCost) return deny('升级服务器需要 ' + fmtMoney(dv.upgCost) + '，资金不足');
+      S.money -= dv.upgCost;
+      S.lv += 1;
+      addLog(S.day, 'act', '🖥️', '服务器升级到 Lv.' + S.lv + '（承载 +' + K.SERVER_CAP + '、防御 +4%），花费 ' + fmtMoney(dv.upgCost));
+    } else if (kind === 'grant') {
+      if (!dv.canGrant) {
+        if (S.day < S.nextGrant) return deny('批款冷却中，还需 ' + dv.grantWait + ' 天');
+        return deny('信誉低于 ' + K.GRANT_MIN_REP + '，政府会驳回批款申请');
+      }
+      const amt = dv.grantAmt;
+      S.money += amt;
+      S.stats.grants += amt;
+      S.nextGrant = S.day + K.GRANT_CD;
+      addLog(S.day, 'grant', '🏛️', '政府批款到账：+' + fmtMoney(amt) + '（每 7 天可申请一次，额度随信誉提高）');
+      toast('🏛️', '政府批款到账', '+' + fmtMoney(amt), 'good');
+    } else {
+      return;
+    }
+    renderAll(prev);
+  }
+
+  function endDay() {
+    if (!S || S.over) return;
+    const d = DIFFS[S.diff];
+    const day = S.day;
+    const dv = derive(S);
+    const prev = snapshot();
+    const beforeStudents = S.students;
+
+    /* ---- 今日收支 ---- */
+    S.money += dv.tuition - dv.upkeep;
+    S.stats.income += dv.tuition;
+    S.stats.upkeep += dv.upkeep;
+
+    /* ---- 招生 / 流失 ---- */
+    if (S.classes > 0) {
+      const target = Math.min(dv.demand, dv.slots);
+      if (S.students < target) {
+        S.students += Math.ceil((target - S.students) * K.GROWTH);
+      } else if (S.students > target) {
+        S.students = Math.max(target, S.students - Math.ceil((S.students - target) * K.CHURN));
+      }
+    }
+    if (S.students > dv.slots) S.students = dv.slots;
+    if (S.students > S.stats.peakStudents) S.stats.peakStudents = S.students;
+
+    addLog(day, 'day', '📊', '学费 +' + fmtMoney(dv.tuition) + '，支出 −' + fmtMoney(dv.upkeep) + '，净 ' + signedMoney(dv.tuition - dv.upkeep) + '；学员 ' + fmtInt(beforeStudents) + ' → ' + fmtInt(S.students));
+
+    /* ---- 过载 ---- */
+    const overloaded = S.students > dv.serverCap;
+    if (overloaded) {
+      S.rep -= 2;
+      addLog(day, 'bad', '🔥', '服务器过载：学员 ' + fmtInt(S.students) + ' 人 > 承载 ' + fmtInt(dv.serverCap) + '，信誉 −2');
+      toast('🔥', '服务器过载', '超出承载 ' + fmtInt(S.students - dv.serverCap) + ' 人 · 信誉 −2', 'bad');
+    }
+
+    /* ---- 被投诉：[1,5) 的整数信誉，资金 1.5% 向上取整 ---- */
+    let pc = K.COMP_BASE * d.comp * dv.pr / (1 + 0.07 * S.staff) * (1 - 0.03 * (S.lv - 1));
+    if (overloaded) pc *= 1.8;
+    if (S.students < 50) pc = 0;
+    pc = Math.min(0.85, pc);
+    if (Math.random() < pc) {
+      const repLoss = 1 + Math.floor(Math.random() * 4);          // [1,5) 内的整数：1、2、3、4
+      const moneyLoss = Math.ceil(Math.max(0, S.money) * 0.015);  // 当前资金的 1.5%，向上取整
+      S.rep -= repLoss;
+      S.money -= moneyLoss;
+      S.stats.complaints += 1;
+      addLog(day, 'bad', '📮', '被投诉：信誉 −' + repLoss + '，资金 −' + fmtMoney(moneyLoss) + '（当前资金的 1.5%，向上取整）');
+      toast('📮', '收到用户投诉', '信誉 −' + repLoss + ' · 赔偿 ' + fmtMoney(moneyLoss), 'bad');
+    }
+
+    /* ---- 黑客攻击 ---- */
+    const raw = K.HACK_BASE * d.hack * dv.pr;
+    const df = dv.defense;
+    const roll = Math.random();
+    if (roll < raw * (1 - df)) {
+      const dmg = Math.round((K.HACK_DMG_BASE + K.HACK_DMG_DAY * day) * (0.7 + Math.random() * 0.6) * (1 - df * 0.8));
+      const repLoss = 1 + Math.floor(Math.random() * 3);
+      S.money -= dmg;
+      S.rep -= repLoss;
+      S.stats.hacks += 1;
+      addLog(day, 'bad', '💥', '遭到黑客攻击：损失 ' + fmtMoney(dmg) + '，信誉 −' + repLoss);
+      toast('💥', '黑客攻击！', '损失 ' + fmtMoney(dmg) + ' · 信誉 −' + repLoss, 'bad');
+      fxShake();
+      fxFlash();
+    } else if (roll < raw) {
+      S.stats.blocks += 1;
+      addLog(day, 'good', '🛡️', '成功拦截一次黑客攻击（当前防御 ' + pct(df) + '）');
+    }
+
+    /* ---- 学员进入省队 ---- */
+    const pa = 0.05 * Math.min(1, S.students / 800) * (1 + 0.04 * S.staff);
+    if (Math.random() < pa) {
+      const who = STUDENT_NAMES[Math.floor(Math.random() * STUDENT_NAMES.length)];
+      S.stats.awards += 1;
+      S.money += K.AWARD_MONEY;
+      S.rep += K.AWARD_REP;
+      S.brand += K.AWARD_BRAND;
+      addLog(day, 'award', '🏆', '学员「' + who + '」入选省队！奖励 ' + fmtMoney(K.AWARD_MONEY) + '，信誉 +' + K.AWARD_REP + '，生源 +' + K.AWARD_BRAND);
+      toast('🏆', '学员入选省队', '「' + who + '」· 奖励 ' + fmtMoney(K.AWARD_MONEY) + ' · 信誉 +' + K.AWARD_REP, 'award');
+    }
+
+    /* ---- 口碑回升 ---- */
+    if (!overloaded && S.students > 200 && S.rep < 100 && Math.random() < K.RECOVER_P) {
+      S.rep += 1;
+      addLog(day, 'good', '💬', '学员好评刷屏：信誉 +1');
+    }
+
+    /* ---- 收尾 ---- */
+    S.rep = clamp(Math.round(S.rep), 0, 100);
+    S.money = Math.max(0, Math.round(S.money));
+    S.history.push({ day, money: S.money, rep: S.rep });
+
+    const dead = S.rep <= 0 || S.money <= 0;
+    if (dead) {
+      S.over = true;
+      S.reason = S.rep <= 0 ? 'rep' : 'money';
+      addLog(day, 'dead', '💀', S.reason === 'rep' ? '信誉归零：用户流失殆尽，QPOJ 无人问津。' : '资金耗尽：服务器欠费停机，QPOJ 下线。');
+      const prevBest = best[S.diff] || 0;
+      S.isRecord = day > prevBest;
+      S.prevBest = prevBest;
+      if (S.isRecord) {
+        best[S.diff] = day;
+        saveBest();
+      }
+    } else {
+      S.day = day + 1;
+    }
+
+    renderAll(prev);
+    if (dead) {
+      clearTimeout(overTimer);
+      overTimer = setTimeout(showOver, 820);
+    }
+  }
+
+  function showOver() {
+    if (!S || !S.over) return;
+    const d = DIFFS[S.diff];
+    const byMoney = S.reason === 'money';
+    $('#overTitle').textContent = byMoney ? '资金耗尽' : '信誉归零';
+    $('#overDesc').textContent = byMoney ? '服务器欠费停机，QPOJ 只好暂时下线。' : '投诉和差评淹没了 QPOJ，用户全都走光了。';
+    $('#overDays').textContent = S.day;
+    $('#overRank').innerHTML = '称号 · <b>' + rankOf(S.day) + '</b><span class="rank-diff">' + d.name + '难度</span>';
+    const stats = [
+      ['最终资金', fmtMoney(S.money)],
+      ['最终信誉', String(S.rep)],
+      ['巅峰学员', fmtInt(S.stats.peakStudents)],
+      ['累计学费', fmtMoney(S.stats.income)],
+      ['入选省队', S.stats.awards + ' 人'],
+      ['服务器等级', 'Lv.' + S.lv],
+    ];
+    $('#overStats').innerHTML = stats.map(x => '<div class="over-stat"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('');
+    const bestEl = $('#overBest');
+    if (S.isRecord) {
+      bestEl.className = 'over-best record';
+      bestEl.textContent = '🎉 新的最佳纪录！' + (S.prevBest ? '（原纪录 ' + S.prevBest + ' 天）' : '');
+    } else {
+      bestEl.className = 'over-best';
+      bestEl.textContent = d.name + '难度最佳纪录：' + best[S.diff] + ' 天';
+    }
+    openModal($('#overOverlay'));
+  }
+
+  /* ============================================================
+     10. 事件绑定与初始化
+     ============================================================ */
+  function bind() {
+    $('#diffGrid').addEventListener('click', (e) => {
+      const card = e.target.closest('.diff-card');
+      if (!card) return;
+      selectDiff(card.dataset.diff);
+    });
+    $('#btnStart').addEventListener('click', () => startGame(selectedDiff));
+    $('#btnRulesStart').addEventListener('click', () => openModal($('#rulesOverlay')));
+    $('#btnRules').addEventListener('click', () => openModal($('#rulesOverlay')));
+    $('#btnRestart').addEventListener('click', () => openModal($('#confirmOverlay')));
+    $('#btnCancelConfirm').addEventListener('click', () => closeModal($('#confirmOverlay')));
+    $('#btnOkConfirm').addEventListener('click', () => { closeModal($('#confirmOverlay')); goHome(); });
+    $('#btnAgain').addEventListener('click', () => { const k = S ? S.diff : selectedDiff; closeModal($('#overOverlay')); startGame(k); });
+    $('#btnHome').addEventListener('click', () => { closeModal($('#overOverlay')); goHome(); });
+
+    $('#actionGrid').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      doAction(btn.dataset.act);
+    });
+    $('#btnNext').addEventListener('click', endDay);
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.closest('.overlay')));
+    });
+    document.querySelectorAll('.overlay').forEach(ov => {
+      ov.addEventListener('click', (e) => {
+        if (e.target === ov && ov.id === 'rulesOverlay') closeModal(ov);
+      });
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (!$('#rulesOverlay').hidden) return closeModal($('#rulesOverlay'));
+      if (!$('#confirmOverlay').hidden) return closeModal($('#confirmOverlay'));
+    });
+
+    const cv = $('#chart');
+    cv.addEventListener('mousemove', onChartMove);
+    cv.addEventListener('mouseleave', () => { $('#chartTip').hidden = true; });
+    window.addEventListener('resize', () => {
+      if (S && !$('#screenGame').hidden) drawChart();
+    });
+  }
+
+  function init() {
+    refreshStartScreen();
+    bind();
+  }
+
+  /* 调试钩子（供自检使用，不影响游戏） */
+  window.__QPOJ__ = {
+    get state() { return S; },
+    derive: () => (S ? derive(S) : null),
+    startGame, endDay, doAction, goHome,
+  };
+
+  init();
+})();
+</script>
+</body>
+</html>
